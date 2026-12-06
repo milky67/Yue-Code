@@ -17,7 +17,11 @@ import { useExit } from "../context/exit"
 import { FadeInText } from "../component/fade-in-text"
 
 const placeholder = {
-  normal: ["Fix a TODO in the codebase", "What is the tech stack of this project?", "Fix broken tests"],
+  normal: [
+    "Build a new feature in this project...",
+    "Explain the architecture of this codebase",
+    "Find and fix bugs or failing tests",
+  ],
   shell: ["ls -la", "git status", "pwd"],
 }
 
@@ -32,16 +36,15 @@ export function Home() {
   const data = useData()
   const location = useLocation()
   const dimensions = useTerminalDimensions()
+  const theme = useTheme()
   const [logoWidth, setLogoWidth] = createSignal(0)
+  const compact = () => dimensions().width < 52
+
   // Global MCP elicitations can arrive without a session route, so keep them reachable from Home.
   const currentLocation = () => route.location ?? data.location.default()
   const forms = createMemo(() => data.session.form.list("global", currentLocation()) ?? [])
   let sent = false
 
-  // Track only the route location and (when absent) the default location; location.set
-  // reads other signals internally and tracking them would re-assert the route location
-  // after the user overrides it with /cd. Copy the fields: navigating Home to Home reconciles
-  // the route's location object in place, so tracking the object alone misses the change.
   createEffect(() => {
     const target = { ...currentLocation() }
     untrack(() => location.set(target))
@@ -86,29 +89,75 @@ export function Home() {
       <box
         flexGrow={1}
         alignItems="center"
-        paddingLeft={dimensions().width < 44 ? 1 : 2}
-        paddingRight={dimensions().width < 44 ? 1 : 2}
+        paddingLeft={compact() ? 1 : 2}
+        paddingRight={compact() ? 1 : 2}
       >
         <box flexGrow={1} minHeight={0} />
-        <box height={3} minHeight={0} flexShrink={1} />
+        <box height={compact() ? 1 : 2} minHeight={0} flexShrink={1} />
+
+        {/* Yue-Code Hero Card */}
         <box
+          borderStyle="rounded"
+          borderColor="#7c3aed"
+          title=" ✦ YUE CODE ✦ "
+          titleAlignment="center"
+          paddingTop={1}
+          paddingBottom={1}
+          paddingLeft={compact() ? 1 : 3}
+          paddingRight={compact() ? 1 : 3}
+          alignItems="center"
           flexShrink={0}
-          onSizeChange={function () {
-            setLogoWidth(this.width)
-          }}
         >
-          <Logo />
+          <box
+            flexShrink={0}
+            onSizeChange={function () {
+              setLogoWidth(this.width)
+            }}
+          >
+            <Logo />
+          </box>
+          <box height={1} flexShrink={0} />
+          <FadeInText fg={theme.text.muted} backdrop={theme.background.base}>
+            <span style={{ fg: "#c084fc" }}>Yue Coding Agent</span>
+            <Show when={!compact()}>
+              <span> • </span>
+              <span style={{ fg: "#38bdf8" }}>Fast Terminal AI</span>
+            </Show>
+          </FadeInText>
         </box>
+
         <box height={1} flexShrink={0} />
         <UpdateNotification width={logoWidth()} />
+
+        {/* Prompt Composer */}
         <box width="100%" maxWidth={75} zIndex={1000} paddingTop={1} flexShrink={0} position="relative">
           <Prompt ref={bind} placeholders={placeholder} disabled={forms().length > 0} />
         </box>
+
+        {/* Quick Command Hints */}
+        <box paddingTop={1} alignItems="center" flexShrink={0}>
+          <text fg={theme.text.muted} wrapMode="word">
+            <span style={{ fg: "#38bdf8" }}>/models</span>
+            <span> switch  ·  </span>
+            <span style={{ fg: "#38bdf8" }}>/provider</span>
+            <span> keys  ·  </span>
+            <span style={{ fg: "#c084fc" }}>!</span>
+            <span> shell</span>
+            <Show when={!compact()}>
+              <span>  ·  </span>
+              <span style={{ fg: "#c084fc" }}>Ctrl+P</span>
+              <span> commands</span>
+            </Show>
+          </text>
+        </box>
+
         <box flexGrow={1} minHeight={0} />
       </box>
+
       <box width="100%" flexShrink={0}>
         <Slot path="home.footer" />
       </box>
+
       <Show when={forms()[0]?.id} keyed>
         {(_) => {
           const form = forms()[0]
